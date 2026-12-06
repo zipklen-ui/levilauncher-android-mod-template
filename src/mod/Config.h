@@ -1,34 +1,30 @@
 #pragma once
 
 #include <string>
-#include <string_view>
 
-#include <pl/Config.hpp>
-
-namespace clange_me {
-
+// Typed config. The template's config_generator turns this struct into
+// config.json + config.schema.json (the Mod Menu in Levi Launcher shows these).
+// Only int / bool / std::string are used, like the template's own example.
 struct ModConfig {
-    int version = 1;
+    int  version = 1;
     bool enabled = true;
-    std::string message = "Hello from clange_me";
-};
 
-nlohmann::json makeDefaultConfigJson();
-nlohmann::json makeConfigSchemaJson();
+    // "performance" | "balanced" | "quality" | "custom"
+    std::string preset = "balanced";
 
-} // namespace clange_me
+    // Empty = auto-detect options.txt. Set a full path if auto-detect fails.
+    std::string options_path = "";
 
-template <> struct pl::config::Schema<clange_me::ModConfig> {
-    static constexpr std::string_view title = "Clange Me Config";
-    static constexpr std::string_view description = {};
+    // Copy options.txt to options.txt.sodium-bak once, before the first change.
+    bool backup_options = true;
 
-    static constexpr FieldSchema field(std::string_view name) {
-        if (name == "version")
-            return {.title = "Version", .readOnly = true};
-        if (name == "enabled")
-            return {.title = "Enabled", .description = "Turns clange_me behavior on or off."};
-        if (name == "message")
-            return {.title = "Message", .description = "Message written when the mod is enabled."};
-        return {};
-    }
+    // ---- used only when preset == "custom" (Sodium "Video Settings") ----
+    int  render_distance     = 10;     // chunks
+    bool fancy_graphics      = false;  // Graphics Quality
+    bool transparent_leaves  = false;  // Leaves Quality
+    bool smooth_lighting     = true;   // Smooth Lighting
+    bool fancy_skies         = false;  // Clouds / Sky
+    bool vsync               = false;  // VSync
+    bool view_bobbing        = true;   // View Bobbing
+    int  max_framerate       = 0;      // 0 = do not touch
 };
