@@ -1,0 +1,44 @@
+name: Build Sodium-style levipack (arm64)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unit tests (host)
+        run: |
+          clang++ -std=c++17 -Isrc tests/test_options.cpp src/mod/SodiumOptions.cpp -o t1 && ./t1
+          clang++ -std=c++17 -Isrc tests/test_glue.cpp    src/mod/SodiumOptions.cpp -o t2 && ./t2
+
+      - name: Generate config.json + schema (host build)
+        run: |
+          cmake -S . -B build-host -G Ninja
+          cmake --build build-host --target levi_generate_config
+          mkdir -p config
+          cp build-host/generated-config/* config/
+
+      - name: Build .levipack for arm64-v8a
+        run: |
+          NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_ROOT}"
+          cmake -S . -B build-arm64 -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-26 \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DMOD_ID=sodium_bedrock \
+            -DMOD_NAME="Sodium for Bedrock" \
+            -DMOD_AUTHOR="community" \
+            -DMOD_VERSION=0.1.0 \
+            -DMOD_LIBRARY_NAME=sodium_bedrock \
+            -DMOD_MINECRAFT_VERSIONS='["26.*","1.26.*"]'
+          cmake --build build-arm64 --target levi_package
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sodium-bedrock-levipack
+          path: build-arm64/*.levipack
